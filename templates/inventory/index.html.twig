@@ -1,0 +1,115 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Inventory index{% endblock %}
+
+{% block body %}
+
+ {# Flash messages #}
+    {% for label, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ label }}">{{ message }}</div>
+        {% endfor %}
+    {% endfor %}
+
+<div class="container mt-4">
+    <h1 class="mb-4 text-primary">
+        <i class="bi bi-box-seam"></i> Inventory Index
+    </h1>
+
+    <!-- Toolbar -->
+    <form method="post" action="{{ path('inventory_bulk_action') }}" id="inventory-form">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="btn-group">
+                <button type="submit" name="action" value="show" class="btn btn-outline-info btn-sm">
+                    <i class="bi bi-eye"></i> Show Selected
+                </button>
+                <button type="submit" name="action" value="edit" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-pencil"></i> Edit Selected
+                </button>
+                <button type="submit" name="action" value="delete" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-trash"></i> Delete Selected
+                </button>
+              
+            </div>
+            <a href="{{ path('app_inventory_new') }}" class="btn btn-success btn-sm">
+                <i class="bi bi-plus-circle"></i> Create New Inventory
+            </a>
+        </div>
+
+        <!-- Table -->
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th><input type="checkbox" id="select-all" /></th>
+                            <th>#</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Tags</th>
+                            <th>Public</th>
+                            <th>Access</th>
+                            <th>Created</th>
+                            <th>Updated</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for item in inventories %}
+                        {% set inventory = item.entity %}
+                        <tr>
+                            <td>
+                                <input type="checkbox" name="ids[]" value="{{ inventory.id }}" class="row-checkbox" />
+                            </td>
+                            <td>{{ inventory.id }}</td>
+                            <td>
+                                <strong>{{ inventory.title }}</strong><br>
+                                <small class="text-muted">
+                                    {{ inventory.descriptionMd|slice(0, 50) ~ (inventory.descriptionMd|length > 50 ? '...' : '') }}
+                                </small>
+                            </td>
+                            <td>{{ inventory.category }}</td>
+                            <td>
+                                {% if inventory.tags %}
+                                    {% for tag in inventory.tags %}
+                                        <span class="badge bg-secondary">{{ tag }}</span>
+                                    {% endfor %}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if inventory.isPublic %}
+                                    <span class="badge bg-success">Yes</span>
+                                {% else %}
+                                    <span class="badge bg-danger">No</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.access == 'Owner' %}
+                                    <span class="badge bg-primary"><i class="bi bi-person-fill"></i> Owner</span>
+                                {% elseif item.access == 'Editor' %}
+                                    <span class="badge bg-warning text-dark"><i class="bi bi-pencil-fill"></i> Editor</span>
+                                {% else %}
+                                    <span class="badge bg-info text-dark"><i class="bi bi-eye-fill"></i> Reader</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ inventory.createdAt ? inventory.createdAt|date('Y-m-d') : '' }}</td>
+                            <td>{{ inventory.updatedAt ? inventory.updatedAt|date('Y-m-d') : '' }}</td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="9" class="text-center text-muted">No inventories found</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Simple JS for select-all -->
+<script>
+document.getElementById('select-all').addEventListener('change', function() {
+    document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = this.checked);
+});
+</script>
+{% endblock %}

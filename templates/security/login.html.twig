@@ -1,0 +1,77 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Log in{% endblock %}
+
+{% block body %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h1 class="h4 mb-4 text-center text-primary">
+                        <i class="bi bi-lock-fill"></i> Please Sign In
+                    </h1>
+
+                    {% if error %}
+                        <div class="alert alert-danger">
+                            {{ error.messageKey|trans(error.messageData, 'security') }}
+                        </div>
+                    {% endif %}
+
+                    {% if app.user %}
+                        <div class="alert alert-info mb-3">
+                            You are logged in as <strong>{{ app.user.userIdentifier }}</strong>,
+                            <a href="{{ logout_path() }}" class="alert-link">Logout</a>
+                        </div>
+                    {% endif %}
+
+                    <form method="post">
+                        <div class="mb-3">
+                            <label for="inputEmail" class="form-label">Email</label>
+                            <input type="email" value="{{ last_username }}" name="email" id="inputEmail"
+                                   class="form-control" autocomplete="email" required autofocus>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="inputPassword" class="form-label">Password</label>
+                            <input type="password" name="password" id="inputPassword"
+                                   class="form-control" autocomplete="current-password" required>
+                        </div>
+
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+                        <div class="form-check mb-3">
+                            <input type="checkbox" name="_remember_me" id="rememberMe" class="form-check-input">
+                            <label class="form-check-label" for="rememberMe">Remember me</label>
+                        </div>
+
+                        <div class="d-grid mb-3">
+                            <button class="btn btn-primary btn-lg" type="submit">
+                                <i class="bi bi-box-arrow-in-right"></i> Sign in
+                            </button>
+                        </div>
+
+                        {# Register button added here #}
+                        <div class="d-grid mb-3">
+                            <a href="{{ path('app_register') }}" class="btn btn-outline-success btn-lg">
+                                <i class="bi bi-person-plus-fill"></i> Register
+                            </a>
+                        </div>
+
+                        <hr>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ path('connect_google_start') }}" class="btn btn-danger w-50 me-2">
+                                <i class="bi bi-google"></i> Google
+                            </a>
+                            <a href="{{ path('connect_facebook_start') }}" class="btn btn-primary w-50">
+                                <i class="bi bi-facebook"></i> Facebook
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

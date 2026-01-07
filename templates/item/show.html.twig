@@ -1,0 +1,76 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Item Details{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+
+    {# Flash messages #}
+    {% for label, messages in app.flashes %}
+        {% for message in messages %}
+            <div class="alert alert-{{ label }}">{{ message }}</div>
+        {% endfor %}
+    {% endfor %}
+
+    <h1 class="mb-4">Item #{{ item.id }}</h1>
+
+    {# Base Item Info #}
+    <div class="card mb-4">
+        <div class="card-header">Item Metadata</div>
+        <div class="card-body">
+            <table class="table table-sm">
+                <tbody>
+                    <tr><th>ID</th><td>{{ item.id }}</td></tr>
+                    <tr><th>Custom ID</th><td>{{ item.customId }}</td></tr>
+                    <tr><th>Created By</th><td>{{ item.createdBy.name }}</td></tr>
+                    <tr><th>Created At</th><td>{{ item.createdAt|date('Y-m-d H:i') }}</td></tr>
+                    <tr><th>Updated At</th><td>{{ item.updatedAt|date('Y-m-d H:i') }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {# Dynamic Field Values #}
+    <div class="card mb-4">
+        <div class="card-header">Field Values</div>
+        <div class="card-body">
+            {% if item.fieldValues is not empty %}
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for fv in item.fieldValues %}
+                            <tr>
+                                <td>{{ fv.field.title }}</td>
+                                <td>
+                                    {% if fv.field.type == 'boolean' %}
+                                        {{ fv.value == '1' ? 'Yes' : 'No' }}
+                                    {% else %}
+                                        {{ fv.value }}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="text-muted">No field values defined for this item.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    {# Actions #}
+    <div class="mt-3">
+        <a href="{{ path('app_inventory_show', {'id': inventory.id}) }}" class="btn btn-secondary">Back to inventory</a>
+          {% if is_granted('INVENTORY_EDIT', inventory) %}
+        <a href="{{ path('item_edit', {'id': item.id}) }}" class="btn btn-primary">Edit</a>
+        {{ include('item/_delete_form.html.twig', { item: item }) }}
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

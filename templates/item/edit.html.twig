@@ -1,0 +1,159 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edit Item{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <h1>Edit Item #{{ item.id }}</h1>
+
+    {{ form_start(form, {'attr': {'id': 'item-form'}}) }}
+        {{ form_row(form.customId) }}
+        
+        <h3>Custom Fields</h3>
+        {% for child in form %}
+            {% if child.vars.name starts with('field_') %}
+                <div class="card mb-2 p-2">
+                    {{ form_row(child) }}
+                </div>
+            {% endif %}
+        {% endfor %}
+        
+        {{ form_row(form.version) }}
+        <button class="btn btn-primary mt-3">Update</button>
+    {{ form_end(form) }}
+
+    <div id="autosave-status" class="mt-2 text-muted small"></div>
+
+    <!-- conflict modal -->
+<div class="modal fade" id="conflictModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title">⚠️ Edit Conflict</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Another user saved changes to this inventory while you were editing.</p>
+                <p class="mb-0"><small>What do you want to do?</small></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="reload-page">
+                    Reload Page
+                </button>
+                <button type="button" class="btn btn-warning" id="force-save">
+                    Overwrite Their Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+    <a href="{{ path('app_inventory_show', {'id': inventory.id}) }}" class="btn btn-secondary mt-3">Back to inventory</a>
+    {{ include('item/_delete_form.html.twig', { item: item }) }}
+</div>
+
+
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('item-form');
+    const status = document.getElementById('autosave-status');
+    let isSaving = false;
+    let conflictModal = null;
+
+    // Function to show conflict modal
+    function showConflictModal() {
+        if (!conflictModal) {
+            conflictModal = new bootstrap.Modal(document.getElementById('conflictModal'));
+        }
+        
+        // Setup button handlers
+        document.getElementById('reload-page').onclick = () => {
+            window.location.reload();
+        };
+        
+        document.getElementById('force-save').onclick = () => {
+            conflictModal.hide();
+            forceSaveWithCurrentVersion();
+        };
+        
+        conflictModal.show();
+    }
+
+    // Force save by updating version
+    function forceSaveWithCurrentVersion() {
+        status.textContent = "Overwriting...";
+        
+        // Fetch current version first
+        fetch(`{{ path('item_get_version', {id: item.id}) }}`)
+            .then(res => res.json())
+            .then(data => {
+                // Update version field
+                const versionInput = document.querySelector('[name*="[version]"]');
+                if (versionInput && data.version) {
+                    versionInput.value = data.version;
+                }
+                
+                // Retry save
+                triggerAutoSave();
+            })
+            .catch(() => {
+                status.textContent = "Failed to resolve conflict";
+            });
+    }
+
+    // Modified auto-save function
+    function triggerAutoSave() {
+        if (isSaving) return;
+        
+        isSaving = true;
+        status.textContent = "Saving...";
+        
+        const formData = new FormData(form);
+        
+        fetch("{{ path('item_autosave', {id: item.id}) }}", {
+            method: "POST",
+            body: formData,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(res => {
+            if (res.status === 409) {
+                // Conflict detected
+                showConflictModal();
+                return { status: 'conflict' };
+            }
+            return res.json();
+        })
+        .then(data => {
+            if (data.status === 'ok') {
+                status.textContent = "Saved ✓";
+                
+                // Update version field
+                if (data.version) {
+                    const versionInput = document.querySelector('[name*="[version]"]');
+                    if (versionInput) versionInput.value = data.version;
+                }
+            } else if (data.status === 'error') {
+                status.textContent = "Save failed";
+            }
+        })
+        .catch(() => {
+            status.textContent = "Network error";
+        })
+        .finally(() => {
+            isSaving = false;
+        });
+    }
+
+    // Trigger save on input (simplified)
+    let saveTimeout;
+    form.addEventListener('input', () => {
+        clearTimeout(saveTimeout);
+        saveTimeout = setTimeout(triggerAutoSave, 2000);
+    });
+});
+</script>
+{% endblock %}

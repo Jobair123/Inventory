@@ -1,0 +1,71 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Register{% endblock %}
+
+{% block body %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h1 class="h4 mb-4 text-center text-success">
+                        <i class="bi bi-person-plus-fill"></i> Create Your Account
+                    </h1>
+
+                    {# Show global form errors #}
+                    {% if form_errors(registrationForm) %}
+                        <div class="alert alert-danger">
+                            {{ form_errors(registrationForm) }}
+                        </div>
+                    {% endif %}
+
+                    {{ form_start(registrationForm) }}
+                        <div class="mb-3">
+                            {{ form_row(registrationForm.name, {
+                                label: 'Full Name',
+                                attr: { class: 'form-control' }
+                            }) }}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form_row(registrationForm.email, {
+                                label: 'Email Address',
+                                attr: { class: 'form-control' }
+                            }) }}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form_row(registrationForm.plainPassword, {
+                                label: 'Password',
+                                attr: { class: 'form-control' }
+                            }) }}
+                        </div>
+
+                        <div class="form-check mb-3">
+                            {{ form_row(registrationForm.agreeTerms, {
+                                label: 'I agree to the terms and conditions',
+                                attr: { class: 'form-check-input' }
+                            }) }}
+                        </div>
+
+                        <div class="d-grid mb-3">
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-check-circle"></i> Register
+                            </button>
+                        </div>
+                    {{ form_end(registrationForm) }}
+
+                    <hr>
+
+                    <div class="text-center">
+                        <small class="text-muted">
+                            Already have an account?
+                            <a href="{{ path('app_login') }}" class="text-primary">Sign in here</a>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

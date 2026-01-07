@@ -1,0 +1,95 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Search Results{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <h1 class="mb-4">
+        <i class="bi bi-search me-2"></i> 
+        Search Results{% if query %} for "<span class="text-primary">{{ query }}</span>"{% endif %}
+    </h1>
+
+    <!-- Inventories Section -->
+    <h2 class="h4 mb-3"><i class="bi bi-archive me-2"></i> Inventories</h2>
+    {% if inventories is empty %}
+        <div class="alert alert-info d-flex align-items-center" role="alert">
+            <i class="bi bi-info-circle me-2"></i>
+            <div>No inventories found matching your search.</div>
+        </div>
+    {% else %}
+        <div class="row g-3 mb-4">
+            {% for inv in inventories %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card border-primary shadow-sm h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <a href="{{ path('app_inventory_show', {id: inv.id}) }}" class="text-decoration-none text-primary">
+                                    <i class="bi bi-archive-fill me-1"></i> {{ inv.title }}
+                                </a>
+                            </h5>
+                            <p class="card-subtitle mb-2 text-muted">
+                                Category: {{ inv.category }}
+                            </p>
+                        {% if inv.tags is iterable %}
+                         <div class="mt-2">
+                        {% for tag in inv.tags %}
+                         <span class="badge bg-primary me-1">{{ tag }}</span>
+                          {% endfor %}
+                         
+
+                                </div>
+                            {% endif %}
+                            {% if inv.descriptionMd %}
+                                <p class="mt-2 small text-muted">{{ inv.descriptionMd|slice(0,120) ~ '...' }}</p>
+                            {% endif %}
+                        </div>
+                        <div class="card-footer text-muted small">
+                            Inventory ID: #{{ inv.id }}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Items Section -->
+    <h2 class="h4 mb-3"><i class="bi bi-box-seam me-2"></i> Items</h2>
+    {% if items is empty %}
+        <div class="alert alert-warning d-flex align-items-center" role="alert">
+            <i class="bi bi-exclamation-circle me-2"></i>
+            <div>No items found matching your search.</div>
+        </div>
+    {% else %}
+        <div class="row g-3">
+            {% for item in items %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <a href="{{ path('item_show', {id: item.id}) }}" class="text-decoration-none">
+                                    <i class="bi bi-box-seam me-1"></i> {{ item.customId }}
+                                </a>
+                            </h5>
+                            <p class="card-subtitle mb-2 text-muted">
+                                <i class="bi bi-archive me-1"></i> Inventory: {{ item.inventory.title }}
+                            </p>
+                            {% if item.fieldValues is not empty %}
+                                <div class="mt-2">
+                                    {% for fv in item.fieldValues %}
+                                        <span class="badge bg-secondary me-1">
+                                            {{ fv.field.title }}: {{ fv.value }}
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="card-footer text-muted small">
+                            Item ID: #{{ item.id }}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

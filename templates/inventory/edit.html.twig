@@ -1,0 +1,257 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edit Inventory{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <h1>Edit Inventory</h1>
+{{ form_errors(form) }}
+   {{ form_start(form, {'attr': {'id': 'inventory-form'}}) }}
+       <div class="card mb-3 shadow-sm">
+  <div class="card-header fw-bold">
+    <i class="bi bi-info-circle me-2"></i> General Info
+  </div>
+  <div class="card-body">
+    {{ form_row(form.title, {'attr': {'class': 'form-control'}}) }}
+    {{ form_row(form.descriptionMd, {'attr': {'class': 'form-control'}}) }}
+    {{ form_row(form.descriptionHtml, {'attr': {'class': 'form-control'}}) }}
+    {{ form_row(form.category, {'attr': {'class': 'form-control'}}) }}
+    {{ form_row(form.tags, {'attr': {'class': 'form-control'}}) }}
+    {{ form_row(form.isPublic, {'attr': {'class': 'form-check-input'}}) }}
+    {{ form_row(form.version, {'attr': {'class': 'form-control'}}) }}
+  </div>
+</div>
+
+        
+<div class="card mb-3 shadow-sm">
+  <div class="card-header fw-bold">
+    <i class="bi bi-code-slash me-2"></i> Custom ID Format
+  </div>
+  <div class="card-body">
+    {{ form_row(form.customIdFormat) }}
+
+    <div class="placeholder-list mt-2">
+      <span class="badge bg-secondary" draggable="true" ondragstart="drag(event)" data-placeholder="-{YYYY}">Year</span>
+      <span class="badge bg-info text-dark" draggable="true" ondragstart="drag(event)" data-placeholder="-{MM}">Month</span>
+      <span class="badge bg-secondary" draggable="true" ondragstart="drag(event)" data-placeholder="-{DD}">Day</span>
+      <span class="badge bg-secondary" draggable="true" ondragstart="drag(event)" data-placeholder="-{SEQ}">Sequence</span>
+      <span class="badge bg-secondary" draggable="true" ondragstart="drag(event)" data-placeholder="-{RND4}">Random 4‑digit</span>
+      <span class="badge bg-secondary" draggable="true" ondragstart="drag(event)" data-placeholder="-{GUID}">GUID</span>
+    </div>
+    <small class="text-muted">Drag placeholders into the input above to build your custom ID format.</small>
+  </div>
+</div>
+
+
+       <h3 class="mt-4">Custom Fields</h3>
+<div id="inventory-fields"
+     data-prototype="{{ form_widget(form.fields.vars.prototype)|e('html_attr') }}">
+  {% for fieldForm in form.fields %}
+    <div class="card mb-2 shadow-sm field-item">
+      <div class="card-body">
+        {{ form_row(fieldForm) }}
+        <button type="button" class="btn btn-outline-danger btn-sm remove-field mt-2">
+          <i class="bi bi-trash"></i> Remove
+        </button>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<button type="button" id="add-field" class="btn btn-outline-info btn-sm mt-2">
+  <i class="bi bi-plus-circle"></i> Add Field
+</button>
+         <div class="mt-4">
+        <button class="btn btn-primary">
+            <i class="bi bi-save me-1"></i> {{ button_label|default('Update') }}
+        </button>
+        <a href="{{ path('app_inventory_index') }}" class="btn btn-outline-secondary  ms-2">
+            <i class="bi bi-arrow-left me-1"></i> Back to inventory
+        </a>
+    </div>
+
+    <div id="autosave-status" class="mt-2 text-muted small"></div>
+
+    {{ form_end(form) }}
+</div>
+
+
+<!-- conflict modal -->
+<div class="modal fade" id="conflictModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title">⚠️ Edit Conflict</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Another user saved changes to this inventory while you were editing.</p>
+                <p class="mb-0"><small>What do you want to do?</small></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="reload-page">
+                    Reload Page
+                </button>
+                <button type="button" class="btn btn-warning" id="force-save">
+                    Overwrite Their Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('inventory-form');
+    const status = document.getElementById('autosave-status');
+    let isSaving = false;
+    let conflictModal = null;
+
+    // Function to show conflict modal
+    function showConflictModal() {
+        if (!conflictModal) {
+            conflictModal = new bootstrap.Modal(document.getElementById('conflictModal'));
+        }
+        
+        // Setup button handlers
+        document.getElementById('reload-page').onclick = () => {
+            window.location.reload();
+        };
+        
+        document.getElementById('force-save').onclick = () => {
+            conflictModal.hide();
+            forceSaveWithCurrentVersion();
+        };
+        
+        conflictModal.show();
+    }
+
+    // Force save by updating version
+    function forceSaveWithCurrentVersion() {
+        status.textContent = "Overwriting...";
+        
+        // Fetch current version first
+        fetch(`{{ path('inventory_get_version', {id: inventory.id}) }}`)
+            .then(res => res.json())
+            .then(data => {
+                // Update version field
+                const versionInput = document.querySelector('[name*="[version]"]');
+                if (versionInput && data.version) {
+                    versionInput.value = data.version;
+                }
+                
+                // Retry save
+                triggerAutoSave();
+            })
+            .catch(() => {
+                status.textContent = "Failed to resolve conflict";
+            });
+    }
+
+    // Modified auto-save function
+    function triggerAutoSave() {
+        if (isSaving) return;
+        
+        isSaving = true;
+        status.textContent = "Saving...";
+        
+        const formData = new FormData(form);
+        
+        fetch("{{ path('inventory_autosave', {id: inventory.id}) }}", {
+            method: "POST",
+            body: formData,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(res => {
+            if (res.status === 409) {
+                // Conflict detected
+                showConflictModal();
+                return { status: 'conflict' };
+            }
+            return res.json();
+        })
+        .then(data => {
+            if (data.status === 'ok') {
+                status.textContent = "Saved ✓";
+                
+                // Update version field
+                if (data.version) {
+                    const versionInput = document.querySelector('[name*="[version]"]');
+                    if (versionInput) versionInput.value = data.version;
+                }
+            } else if (data.status === 'error') {
+                status.textContent = "Save failed";
+            }
+        })
+        .catch(() => {
+            status.textContent = "Network error";
+        })
+        .finally(() => {
+            isSaving = false;
+        });
+    }
+
+    // Trigger save on input (simplified)
+    let saveTimeout;
+    form.addEventListener('input', () => {
+        clearTimeout(saveTimeout);
+        saveTimeout = setTimeout(triggerAutoSave, 2000);
+    });
+});
+</script>
+
+
+{# JavaScript for dynamic add/remove #}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const container = document.getElementById('inventory-fields');
+    const addButton = document.getElementById('add-field');
+    let index = container.querySelectorAll('.field-item').length;
+
+    addButton.addEventListener('click', () => {
+        const prototype = container.dataset.prototype;
+        const newForm = prototype.replace(/__name__/g, index);
+        index++;
+
+        const fieldDiv = document.createElement('div');
+        fieldDiv.classList.add('card', 'mb-2', 'p-2', 'field-item');
+        fieldDiv.innerHTML = newForm + '<button type="button" class="btn btn-danger btn-sm remove-field mt-2">Remove</button>';
+
+        container.appendChild(fieldDiv);
+
+        fieldDiv.querySelector('.remove-field').addEventListener('click', () => {
+            fieldDiv.remove();
+        });
+    });
+
+    container.querySelectorAll('.remove-field').forEach(button => {
+        button.addEventListener('click', (e) => {
+            e.target.closest('.field-item').remove();
+        });
+    });
+});
+
+function drag(event) {
+    event.dataTransfer.setData("text/plain", event.target.dataset.placeholder);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const input = document.getElementById("inventory_customIdFormat");
+    input.addEventListener("dragover", (event) => {
+        event.preventDefault(); // allow drop
+    });
+    input.addEventListener("drop", (event) => {
+        event.preventDefault();
+        const placeholder = event.dataTransfer.getData("text/plain");
+        const start = input.selectionStart;
+        const end = input.selectionEnd;
+        const text = input.value;
+        input.value = text.substring(0, start) + placeholder + text.substring(end);
+        input.focus();
+        input.selectionStart = input.selectionEnd = start + placeholder.length;
+    });
+});
+
+</script>
+{% endblock %}

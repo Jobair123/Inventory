@@ -1,0 +1,162 @@
+{# templates/inventory/access.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block body %}
+
+  <div class="container py-4">
+    <h1 class="mb-4">
+      <i class="bi bi-shield-lock"></i> Manage Access for 
+      <span class="text-primary">{{ inventory.title }}</span>
+    </h1>
+
+    {{ form_start(form) }}
+
+    <div class="row g-4">
+      <!-- Writers -->
+      <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+          <div class="card-header bg-light fw-bold">
+            <i class="bi bi-pencil-square me-2"></i> Writers
+          </div>
+          <div class="card-body">
+            {{ form_widget(form.writers, {
+              'attr': {
+                'data-controller': 'symfony--ux-autocomplete',
+                'class': 'form-select',
+                'placeholder': 'Search users by name or email...'
+              }
+            }) }}
+
+            <div class="mt-3">
+              {% for writer in inventory.writers %}
+                <span class="badge bg-success me-2">
+                  {{ writer.email }}
+                  <button type="button" 
+                          class="btn-close btn-close-white ms-1 remove-writer" 
+                          aria-label="Remove" 
+                          data-id="{{ writer.id }}">
+                  </button>
+                </span>
+              {% else %}
+                <span class="text-muted">No writers assigned yet.</span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Readers -->
+      <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+          <div class="card-header bg-light fw-bold">
+            <i class="bi bi-eye me-2"></i> Readers
+          </div>
+          <div class="card-body">
+            {{ form_widget(form.readers, {
+              'attr': {
+                'data-controller': 'symfony--ux-autocomplete',
+                'class': 'form-select',
+                'placeholder': 'Search users by name or email...'
+              }
+            }) }}
+
+            <div class="mt-3">
+              {% for reader in inventory.readers %}
+                <span class="badge bg-info text-dark me-2">
+                  {{ reader.email }}
+                  <button type="button" 
+                          class="btn-close ms-1 remove-reader" 
+                          aria-label="Remove" 
+                          data-id="{{ reader.id }}">
+                  </button>
+                </span>
+              {% else %}
+                <span class="text-muted">No readers assigned yet.</span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-4">
+      <button class="btn btn-primary btn-lg">
+        <i class="bi bi-save me-1"></i> Save Changes
+      </button>
+      <a href="{{ path('app_inventory_show', {id: inventory.id}) }}" class="btn btn-outline-secondary btn-lg ms-2">
+        <i class="bi bi-arrow-left me-1"></i> Back
+      </a>
+    </div>
+
+    {{ form_end(form) }}
+  </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // Function to get CSRF token
+  function getCsrfToken() {
+    const metaTag = document.querySelector('meta[name="csrf-token"]');
+    return metaTag ? metaTag.getAttribute('content') : '';
+  }
+
+  // Writers
+  document.querySelectorAll('.remove-writer').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const userId = btn.dataset.id;
+      const url = '{{ path("inventory_remove_writer", {id: inventory.id, userId: "USER_ID"}) }}'
+        .replace("USER_ID", userId);
+
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRF-Token': getCsrfToken()  // Add CSRF token
+        }
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === 'ok') {
+            btn.closest('.badge').remove();
+          } else {
+            alert(data.message || 'Error removing user');
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          alert('An error occurred. Please try again.');
+        });
+    });
+  });
+
+  // Readers
+  document.querySelectorAll('.remove-reader').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const userId = btn.dataset.id;
+      const url = '{{ path("inventory_remove_reader", {id: inventory.id, userId: "USER_ID"}) }}'
+        .replace("USER_ID", userId);
+
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRF-Token': getCsrfToken()  // Add CSRF token
+        }
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === 'ok') {
+            btn.closest('.badge').remove();
+          } else {
+            alert(data.message || 'Error removing user');
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          alert('An error occurred. Please try again.');
+        });
+    });
+  });
+});
+</script>
+
+{% endblock %}

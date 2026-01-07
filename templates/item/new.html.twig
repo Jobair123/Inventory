@@ -1,0 +1,69 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}New Item{% endblock %}
+
+{% block body %}
+<div class="container mt-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0"><i class="bi bi-plus-circle"></i> Create New Item</h4>
+        </div>
+        <div class="card-body">
+            {{ form_start(form) }}
+
+            <!-- Custom ID -->
+            <div class="mb-3">
+                {{ form_row(form.customId, {
+                    'label_attr': {'class': 'form-label fw-bold'},
+                    'attr': {'class': 'form-control'}
+                }) }}
+            </div>
+
+            <!-- Custom Fields -->
+            <h5 class="mt-4 mb-3"><i class="bi bi-list-check"></i> Custom Fields</h5>
+            <div class="row">
+                {% for child in form %}
+                    {% if child.vars.name starts with('field_') %}
+                        <div class="col-md-6">
+                            <div class="card mb-3 border-start border-3 border-info">
+                                <div class="card-body p-2">
+                                    {% if 'checkbox' in child.vars.block_prefixes %}
+                                        <div class="form-check">
+                                            {{ form_widget(child, {'attr': {'class': 'form-check-input'}}) }}
+                                            {{ form_label(child, null, {'label_attr': {'class': 'form-check-label fw-semibold'}}) }}
+                                            {{ form_errors(child) }}
+                                        </div>
+                                    {% elseif 'radio' in child.vars.block_prefixes %}
+                                        <div class="form-check">
+                                            {{ form_widget(child, {'attr': {'class': 'form-check-input'}}) }}
+                                            {{ form_label(child, null, {'label_attr': {'class': 'form-check-label fw-semibold'}}) }}
+                                            {{ form_errors(child) }}
+                                        </div>
+                                    {% else %}
+                                        {{ form_row(child, {
+                                            'label_attr': {'class': 'form-label fw-semibold'},
+                                            'attr': {'class': 'form-control'}
+                                        }) }}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            <!-- Actions -->
+            <div class="d-flex justify-content-between mt-4">
+                <a href="{{ path('app_inventory_show', {'id': inventory.id}) }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left-circle"></i> Back
+                </a>
+                <button class="btn btn-success">
+                    <i class="bi bi-check-circle"></i> Save Item
+                </button>
+            </div>
+
+            {{ form_end(form) }}
+        </div>
+    </div>
+</div>
+{% endblock %}
