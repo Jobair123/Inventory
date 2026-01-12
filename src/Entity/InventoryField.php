@@ -15,7 +15,7 @@ class InventoryField
     private ?int $id = null;
 
     #[ORM\ManyToOne(targetEntity: Inventory::class)]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Inventory $inventory = null;
 
 

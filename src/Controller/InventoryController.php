@@ -237,15 +237,15 @@ public function show(Inventory $inventory, Request $request, ItemRepository $ite
     ]);
     }
 
-   #[Route('/{id}', name: 'app_inventory_delete', methods: ['POST'])]
+   #[Route('/{id}/delete', name: 'app_inventory_delete', methods: ['POST'])]
    public function delete(Request $request, Inventory $inventory, EntityManagerInterface $entityManager): Response
    {
     $this->denyAccessUnlessGranted('INVENTORY_DELETE', $inventory);
 
-    if ($this->isCsrfTokenValid('delete'.$inventory->getId(), $request->getPayload()->getString('_token'))) {
-        $entityManager->remove($inventory);
-        $entityManager->flush();
-    }
+  if ($this->isCsrfTokenValid('delete'.$inventory->getId(), $request->request->get('_token'))) {
+    $entityManager->remove($inventory);
+    $entityManager->flush();
+}
 
     return $this->redirectToRoute('app_inventory_index', [], Response::HTTP_SEE_OTHER);
    }

@@ -63,7 +63,7 @@ private ?int $version = 1;
     private ?\DateTimeImmutable $updatedAt = null;
 
     #[ORM\ManyToOne(inversedBy: 'inventories')]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?User $owner = null;
 
     #[ORM\OneToMany(mappedBy: 'inventory', targetEntity: InventoryField::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
